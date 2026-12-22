@@ -1456,7 +1456,8 @@ def v34_winner(g):
         strike = None
     return {"dir": "UP" if lead["type"] == "CALL" else "DOWN", "strike": strike, "side": "ce" if lead["type"] == "CALL" else "pe",
             "score": lead["rank_score"], "option": lead["option"], "stage": lead.get("stage", ""),
-            "alloc": lead.get("allocation", ""), "premium": lead.get("premium"), "action": lead.get("action_text", "")}
+            "alloc": lead.get("allocation", ""), "premium": lead.get("premium"), "action": lead.get("action_text", ""),
+            "covering_risk": lead.get("covering_risk", False)}
 
 
 # ───────── MCX commodity: Dhan instrument list madhun id/lot/strike-gap shodha ─────────
