@@ -447,8 +447,10 @@ def direction_score(oi_pct, vol_ratio, prem_pct, delta):
     return round(oi + vol + prem + dlt, 1)
 
 
-def trap_check(prem_pct, vol_ratio, spread_pct=None):
-    """Only 3 clear traps. Each rule has exactly one meaning."""
+def trap_check(prem_pct, vol_ratio, spread_pct=None, oi_pct=0.0):
+    """Only clear traps. Each rule has exactly one meaning.
+    🔴 NEW: covering trap — OI falling + premium rising = writers exiting, not new buyers.
+    This makes the direction unreliable."""
     score, flags = 0.0, []
     if prem_pct >= TRAP_PREM_JUMP and vol_ratio < 2.5:
         score += 40.0
@@ -463,6 +465,12 @@ def trap_check(prem_pct, vol_ratio, spread_pct=None):
     if spread_pct is not None and spread_pct > MAX_SPREAD_PCT:
         score += 30.0
         flags.append(f"wide bid-ask spread ({spread_pct:.1f}%)")
+
+    # 🔴 NEW: covering trap — OI falling + premium rising
+    covering = (oi_pct <= -UNWIND_OI_MIN and prem_pct > 0)
+    if covering:
+        score += 30.0
+        flags.append(f"COVERING: OI {oi_pct:+.1f}% + premium {prem_pct:+.1f}% — writers exiting, direction unreliable")
 
     if score >= TRAP_HIGH_MIN:
         level = "HIGH"
