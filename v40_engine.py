@@ -1927,6 +1927,7 @@ def v40_run():
             "side": strong["type"] if strong else "", "strike": strong["strike"] if strong else "",
             "score": strong["score"] if strong else "",
             "trap": strong["trap_level"] if strong else "",
+            "covering": strong.get("covering", False) if strong else "",
             "ce_best_score": top_ce["score"] if top_ce else "",
             "pe_best_score": top_pe["score"] if top_pe else "",
         })
