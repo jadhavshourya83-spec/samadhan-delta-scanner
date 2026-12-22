@@ -563,7 +563,7 @@ def evaluate_leg(side, strike, leg_data, delta):
             "accel_pct": m["accel_pct"],
             "breakout_b": 0.0,
         }
-    return m, gates_passed, candidate
+        return m, gates_passed, candidate
 
 
 # ==============================================================================
