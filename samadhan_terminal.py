@@ -58,7 +58,7 @@ class Cfg:
     flow_spot_conflict_pct: float = 0.10   # spot itka % ulat dishene halla ahe tar sanket baad (UP sanket + spot khali, kinva ulat)
     flow_block_conflict: bool = True
     # CAS v2 ("aadhi-oLakh" radar): OI jama hot ahe + premium dabat ahe + spot ajun halla nahi
-    cas_long_min: float = 7.0       # mothi window (minute)
+    cas_long_min: float = 10.0       # mothi window (minute)
     cas_short_min: float = 3.0       # lahan window: veg vadhla ka
     cas_oi_full: float = 4.0         # OI % jyala purn gun
     cas_prem_full: float = 2.0       # premium ghat % jyala purn gun
