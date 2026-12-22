@@ -2478,15 +2478,27 @@ def main():
         # ───────── सहमती: चार्ट + OI flow + CAS + V40 (+V34) ─────────
         v40_vs = st.session_state.get("v40_last_signal") if run_v40_on else None
         v40_act = bool(v40_vs and v40_vs.get("scan") == st.session_state.get("v40_scan_count"))
-        cas_strong = next((c for c in cas_list if c["stage"] == "STRONG"), None)
+        # 🔴 NEW: CAS चा top candidate — TRAP RISK वगळून
+        cas_top = next((c for c in cas_list if c["stage"] != "TRAP RISK"), None)
+        cas_vote = None
+        if cas_top:
+            cas_vote = "UP" if cas_top["bias"] == "BULLISH" else "DOWN"
+        cas_trap = any(c["stage"] == "TRAP RISK" for c in cas_list)
+
+        # 🔴 NEW: flow चा top candidate — trap_risk असल्यास मत रद्द
+        flow_top = flows[0] if flows else None
+        flow_vote = flow_top["direction"] if flow_top else None
+        flow_trap = flow_top.get("trap_risk", False) if flow_top else False
+
         votes = {"चार्ट": chart_vote(sig) or cont["direction"],
-                 "OI flow": flow_dir,
-                 "CAS": (None if not cas_strong else ("UP" if cas_strong["bias"] == "BULLISH" else "DOWN")),
+                 "OI flow": flow_vote,
+                 "CAS": cas_vote,
                  "V40": (("UP" if v40_vs["type"] == "CE" else "DOWN") if v40_act else None)}
         if run_v34_on and not meta.get("custom"):
             votes["V34"] = v34_win["dir"] if v34_win else None
         n_eng = len(votes)
-        c_dir, c_agree, c_opp = consensus(votes, min_agree)
+        trap_votes = {"CAS": cas_trap, "OI flow": flow_trap}
+        c_dir, c_agree, c_opp = consensus(votes, min_agree, trap_votes=trap_votes)
         with top:
             vrow = {k: {"UP": "🟢 UP", "DOWN": "🔴 DOWN", None: "—"}[v] for k, v in votes.items()}
             if c_dir != "WAIT":
