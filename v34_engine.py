@@ -176,7 +176,14 @@ try:
                 st.error(f"### ⚪ SENSEX NO-TRADE ZONE ACTIVE\n* 🚫 ॲक्शन: शांत बसा (NO TRADE)\n* ⚖️ कारण: ऑपरेटर दोन्ही बाजूला सारखाच माल भरतायत.")
             else:
                 leader_option = sorted(hero_list, key=lambda x: x["rank_score"], reverse=True)[0]
-                if leader_option['rank_score'] >= 65:
+                # 🔴 NEW: covering_risk असल्यास entry टाळा, इशारा दाखवा
+                if leader_option.get("covering_risk", False):
+                    st.warning(
+                        f"⚠️ COVERING TRAP: {leader_option['option']} — "
+                        f"OI {leader_option['oi_change']:+.1f}% + premium {leader_option['premium_change']:+.1f}%: "
+                        f"writers exiting, direction unreliable. Entry टाळा."
+                    )
+                elif leader_option['rank_score'] >= 65:
                     st.success(f"🏆 ABSOLUTE CONFIRMED WINNER: {leader_option['option']} | 🎯 DIRECTION: {'UP 📈' if leader_option['type']=='CALL' else 'DOWN 📉'}")
                     st.markdown(f"### 🏆 SENSEX OPERATOR WINNER CARD\n* *STAGE:* {leader_option['stage']}\n* *RANK SCORE:* {leader_option['rank_score']:.1f}%\n* *PREMIUM:* ₹{leader_option['premium']:.2f}\n* *ACTION:* {leader_option['action_text']}")
                 else:
