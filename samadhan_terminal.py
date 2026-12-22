@@ -2160,7 +2160,7 @@ def main():
         except Exception:
             pass
         if cas_list:
-            icon = {"STRONG": "🔥", "EARLY": "🟡", "LATE": "⏰"}
+            icon = {"STRONG": "🔥", "EARLY": "🟡", "LATE": "⏰", "TRAP RISK": "⚠️"}
             for c in cas_list[:3]:
                 head = (f"{icon[c['stage']]} **{c['stage']}** · {'🔴 BEARISH' if c['bias'] == 'BEARISH' else '🟢 BULLISH'} · "
                         f"{c['strike']:.0f} {c['side'].upper()} · score {c['score']:.0f} · " + " · ".join(c["reasons"]))
