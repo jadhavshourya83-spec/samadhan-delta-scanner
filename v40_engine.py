@@ -447,10 +447,8 @@ def direction_score(oi_pct, vol_ratio, prem_pct, delta):
     return round(oi + vol + prem + dlt, 1)
 
 
-def trap_check(prem_pct, vol_ratio, spread_pct=None, oi_pct=0.0):
-    """Only clear traps. Each rule has exactly one meaning.
-    🔴 NEW: covering trap — OI falling + premium rising = writers exiting, not new buyers.
-    This makes the direction unreliable."""
+def trap_check(prem_pct, vol_ratio, spread_pct=None):
+    """Only 3 clear traps. Each rule has exactly one meaning."""
     score, flags = 0.0, []
     if prem_pct >= TRAP_PREM_JUMP and vol_ratio < 2.5:
         score += 40.0
@@ -465,12 +463,6 @@ def trap_check(prem_pct, vol_ratio, spread_pct=None, oi_pct=0.0):
     if spread_pct is not None and spread_pct > MAX_SPREAD_PCT:
         score += 30.0
         flags.append(f"wide bid-ask spread ({spread_pct:.1f}%)")
-
-    # 🔴 NEW: covering trap — OI falling + premium rising
-    covering = (oi_pct <= -UNWIND_OI_MIN and prem_pct > 0)
-    if covering:
-        score += 30.0
-        flags.append(f"COVERING: OI {oi_pct:+.1f}% + premium {prem_pct:+.1f}% — writers exiting, direction unreliable")
 
     if score >= TRAP_HIGH_MIN:
         level = "HIGH"
@@ -524,7 +516,7 @@ def evaluate_leg(side, strike, leg_data, delta):
         spread_pct = (leg_data["ask"] - leg_data["bid"]) / leg_data["ltp"] * 100.0
     m["spread_pct"] = spread_pct
 
-        trap_score, trap_lvl, trap_flags = trap_check(m["prem_pct"], m["vol_ratio"], spread_pct, m["oi_pct"])
+    trap_score, trap_lvl, trap_flags = trap_check(m["prem_pct"], m["vol_ratio"], spread_pct)
 
     candidate = None
     if valid and h["persist"] >= PERSIST_REQUIRED:
@@ -556,14 +548,13 @@ def evaluate_leg(side, strike, leg_data, delta):
             "imb_trend": m["imb_trend"],
             "maxpain_dir": 0,
             "pattern": pattern,
-            "covering": (m["oi_pct"] <= -UNWIND_OI_MIN and m["prem_pct"] > 0),
             "smc_agree": 0,
             "theta_burn_pct": 0.0,
             "htf_agree": 0,
             "accel_pct": m["accel_pct"],
             "breakout_b": 0.0,
         }
-        return m, gates_passed, candidate
+    return m, gates_passed, candidate
 
 
 # ==============================================================================
@@ -1583,13 +1574,8 @@ def v40_run():
     final_entry = None
     decision, reason = "NO ENTRY", "No valid operator candidate"
 
-        if strong:
-        # 🔴 NEW: covering trap — OI falling + premium rising = writers exiting, direction unreliable
-        if strong.get("covering", False):
-            decision = "WAIT"
-            reason = (f"COVERING TRAP — OI {strong['oi_pct']:+.1f}% + premium {strong['prem_pct']:+.1f}%: "
-                      f"writers exiting, direction unreliable")
-        elif strong["trap_level"] == "HIGH":
+    if strong:
+        if strong["trap_level"] == "HIGH":
             decision = "NO ENTRY"
             reason = "HIGH TRAP - " + "; ".join(strong["trap_flags"])
         elif strong["trap_level"] == "MEDIUM":
@@ -1927,7 +1913,6 @@ def v40_run():
             "side": strong["type"] if strong else "", "strike": strong["strike"] if strong else "",
             "score": strong["score"] if strong else "",
             "trap": strong["trap_level"] if strong else "",
-            "covering": strong.get("covering", False) if strong else "",
             "ce_best_score": top_ce["score"] if top_ce else "",
             "pe_best_score": top_pe["score"] if top_pe else "",
         })
