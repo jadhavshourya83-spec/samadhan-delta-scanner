@@ -136,7 +136,7 @@ try:
                     is_p_s3 = (put_oi_change > 150 and p_vol_ratio > 2.0 and p_premium_velocity > 4.0 and abs(put_delta_change) > 0.005)
                     st.session_state.stage3_counter[p_opt_key] = st.session_state.stage3_counter.get(p_opt_key, 0) + 1 if is_p_s3 else 0
                     if st.session_state.stage3_counter[p_opt_key] >= 2: p_stage, p_stage_text, p_allocation, p_action = 3, "🔥 Stage 3 - Sensex Hero Activated", "50%", "Deploy 50% Entry!"
-                                        if put_oi_change > 200 and p_vol_ratio > 3.0 and p_premium_velocity > 5.0 and abs(put_delta_change) > 0.01 and trend_locked and market_bias == "PUT" and st.session_state.stage3_counter[p_opt_key] >= 2:
+                    if put_oi_change > 200 and p_vol_ratio > 3.0 and p_premium_velocity > 5.0 and abs(put_delta_change) > 0.01 and trend_locked and market_bias == "PUT" and st.session_state.stage3_counter[p_opt_key] >= 2:
                         p_stage, p_stage_text, p_allocation, p_action = 4, "💎 Stage 4 - Sensex Breakout Confirmed", "100%", "Full Size Position (100%)."
 
                     # 🔴 NEW: covering ओळख — OI घट + प्रीमियम वाढ = विक्रेता बाहेर पडत आहेत
