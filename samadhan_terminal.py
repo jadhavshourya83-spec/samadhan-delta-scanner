@@ -847,12 +847,19 @@ def cas_detect(store, sym, expiry, oc, spot, cfg, step):
                 reasons.append(f"spot अजून {exp:+.2f}% हललाय")
             score = round(oi_pts + acc_pts + pr_pts + vo_pts + sp_pts, 1)
             late = moved is not None and moved >= cfg.cas_late_pct
-            stage = "LATE" if late else ("STRONG" if score >= cfg.cas_strong else ("EARLY" if score >= cfg.cas_early else None))
+            # नवीन: covering ओळख — OI घट + प्रीमियम वाढ = विक्रेता बाहेर पडत आहेत
+            covering = (m["oi_pct"] < 0 and m["prem_pct"] > 0)
+            if covering:
+                stage = "TRAP RISK"
+                reasons.append("⚠ कव्हरिंग: OI घट + प्रीमियम वाढ — विक्रेते बाहेर पडत आहेत, दिशा अविश्वसनीय")
+            else:
+                stage = "LATE" if late else ("STRONG" if score >= cfg.cas_strong else ("EARLY" if score >= cfg.cas_early else None))
             if stage:
                 out.append({"spot": spot, "strike": strike, "side": side, "bias": bias, "stage": stage, "score": score, "ltp": ltp,
                             "oi": oi, "oi_pct": m["oi_pct"], "prem_pct": m["prem_pct"], "vol_ratio": vr,
-                            "span_min": m["span_min"], "moved": moved, "reasons": reasons})
-    out.sort(key=lambda x: ({"STRONG": 0, "EARLY": 1, "LATE": 2}[x["stage"]], -x["score"]))
+                            "span_min": m["span_min"], "moved": moved, "reasons": reasons,
+                            "covering": covering})
+    out.sort(key=lambda x: ({"STRONG": 0, "EARLY": 1, "LATE": 2, "TRAP RISK": 3}[x["stage"]], -x["score"]))
     return out
 
 
