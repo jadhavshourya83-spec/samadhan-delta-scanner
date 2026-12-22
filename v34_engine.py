@@ -136,8 +136,12 @@ try:
                     is_p_s3 = (put_oi_change > 150 and p_vol_ratio > 2.0 and p_premium_velocity > 4.0 and abs(put_delta_change) > 0.005)
                     st.session_state.stage3_counter[p_opt_key] = st.session_state.stage3_counter.get(p_opt_key, 0) + 1 if is_p_s3 else 0
                     if st.session_state.stage3_counter[p_opt_key] >= 2: p_stage, p_stage_text, p_allocation, p_action = 3, "🔥 Stage 3 - Sensex Hero Activated", "50%", "Deploy 50% Entry!"
-                    if put_oi_change > 200 and p_vol_ratio > 3.0 and p_premium_velocity > 5.0 and abs(put_delta_change) > 0.01 and trend_locked and market_bias == "PUT" and st.session_state.stage3_counter[p_opt_key] >= 2:
+                                        if put_oi_change > 200 and p_vol_ratio > 3.0 and p_premium_velocity > 5.0 and abs(put_delta_change) > 0.01 and trend_locked and market_bias == "PUT" and st.session_state.stage3_counter[p_opt_key] >= 2:
                         p_stage, p_stage_text, p_allocation, p_action = 4, "💎 Stage 4 - Sensex Breakout Confirmed", "100%", "Full Size Position (100%)."
+
+                    # 🔴 NEW: covering ओळख — OI घट + प्रीमियम वाढ = विक्रेता बाहेर पडत आहेत
+                    p_covering = (put_oi_change < 0 and put_premium_change > 0)
+                    p_covering_risk = p_covering and p_stage in (2, 3, 4)
 
                     p_mf_score = ((min(100, p_premium_velocity * 20) if p_premium_velocity > 0 else 0) * 0.40) + (min(100, p_vol_ratio * 25) * 0.30) + (min(100, abs(put_delta_change) * 10000) * 0.20) + (min(100, put_oi_change / 10) * 0.10)
                     p_final_rank = max(0, min(100, (p_mf_score * 0.60) + ((p_stage * 25) * 0.40) + (5 if abs(spot_v - strike_val) <= 50 else 0)))
@@ -155,7 +159,9 @@ try:
                             "type": "PUT",
                             "oi_change": put_oi_change,
                             "vol_ratio": p_vol_ratio,
-                            "action_text": p_action
+                            "action_text": p_action,
+                            "covering": p_covering,
+                            "covering_risk": p_covering_risk
                         })
 
             except Exception as err:
