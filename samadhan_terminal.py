@@ -800,7 +800,8 @@ def cas_detect(store, sym, expiry, oc, spot, cfg, step):
     """Option WRITERS jama hot ahet ka, SPOT halnyachya aadhi?
     CE writing = BEARISH (CE strike spot chya vari/javal), PE writing = BULLISH (PE strike spot chya khali/javal).
     Score 0-100:  OI vadh (35) + vegacha vadh/acceleration (15) + premium dabat (20) + volume (15) + spot ajun halla nahi (15).
-    Stage: EARLY >= cas_early, STRONG >= cas_strong, LATE = spot aadhich cas_late_pct halla (aata ushir)."""
+    Stage: EARLY >= cas_early, STRONG >= cas_strong, LATE = spot aadhich cas_late_pct halla (aata ushir).
+    🔴 NEW: TRAP RISK = OI घट + प्रीमियम वाढ (विक्रेते बाहेर पडत आहेत, दिशा अविश्वसनीय)."""
     moved_dn = spot_move_pct(store, cfg.cas_long_min, sym)         # spot ne kiti halla (signed)
     out = []
     for strike, node in strike_map(oc).items():
@@ -820,9 +821,21 @@ def cas_detect(store, sym, expiry, oc, spot, cfg, step):
             ml = flow_metrics(h, cfg.cas_long_min, spot_hist=sh_)
             ms = flow_metrics(h, cfg.cas_short_min, min_hist_min=2.0, spot_hist=sh_)
             m = ml or ms
-            if not m or m["oi_pct"] < 0.8 or m["prem_pct"] > 0.3:       # writing chi mul-gharat: OI vadhla, premium vadhla nahi
+            if not m:
                 continue
             bias = "BEARISH" if side == "ce" else "BULLISH"
+            vr = m["vol_ratio"]
+            # 🔴 NEW: covering आधी तपासा — OI घट + प्रीमियम वाढ
+            if m["oi_pct"] < 0 and m["prem_pct"] > 0:
+                out.append({"spot": spot, "strike": strike, "side": side, "bias": bias, "stage": "TRAP RISK",
+                            "score": 0, "ltp": ltp, "oi": oi, "oi_pct": m["oi_pct"], "prem_pct": m["prem_pct"],
+                            "vol_ratio": vr, "span_min": m["span_min"], "moved": None,
+                            "reasons": [f"OI {m['oi_pct']:+.1f}% + premium {m['prem_pct']:+.1f}% — विक्रेते बाहेर पडत आहेत"],
+                            "covering": True})
+                continue
+            # writing chi mul-gharat: OI vadhla, premium vadhla nahi
+            if m["oi_pct"] < 0.8 or m["prem_pct"] > 0.3:
+                continue
             reasons = []
             oi_pts = 35 * min(1.0, m["oi_pct"] / cfg.cas_oi_full)
             reasons.append(f"OI {m['oi_pct']:+.1f}% ({m['span_min']:.0f}मि)")
@@ -834,7 +847,6 @@ def cas_detect(store, sym, expiry, oc, spot, cfg, step):
                     reasons.append(f"वेग वाढतोय ({ms['oi_pct']:+.1f}% / {ms['span_min']:.0f}मि)")
             pr_pts = 20 * min(1.0, max(-m["prem_pct"], 0) / cfg.cas_prem_full)
             reasons.append(f"premium {m['prem_pct']:+.1f}%")
-            vr = m["vol_ratio"]
             vo_pts = 15 * min(1.0, max(vr - 1.0, 0)) if vr is not None else 0.0
             reasons.append(f"volume {vr:.1f}x" if vr is not None else "volume इतिहास नाही")
             exp = (-moved_dn if bias == "BEARISH" else moved_dn) if moved_dn is not None else None   # apekshit dishene kiti halla
@@ -847,18 +859,12 @@ def cas_detect(store, sym, expiry, oc, spot, cfg, step):
                 reasons.append(f"spot अजून {exp:+.2f}% हललाय")
             score = round(oi_pts + acc_pts + pr_pts + vo_pts + sp_pts, 1)
             late = moved is not None and moved >= cfg.cas_late_pct
-            # नवीन: covering ओळख — OI घट + प्रीमियम वाढ = विक्रेता बाहेर पडत आहेत
-            covering = (m["oi_pct"] < 0 and m["prem_pct"] > 0)
-            if covering:
-                stage = "TRAP RISK"
-                reasons.append("⚠ कव्हरिंग: OI घट + प्रीमियम वाढ — विक्रेते बाहेर पडत आहेत, दिशा अविश्वसनीय")
-            else:
-                stage = "LATE" if late else ("STRONG" if score >= cfg.cas_strong else ("EARLY" if score >= cfg.cas_early else None))
+            stage = "LATE" if late else ("STRONG" if score >= cfg.cas_strong else ("EARLY" if score >= cfg.cas_early else None))
             if stage:
                 out.append({"spot": spot, "strike": strike, "side": side, "bias": bias, "stage": stage, "score": score, "ltp": ltp,
                             "oi": oi, "oi_pct": m["oi_pct"], "prem_pct": m["prem_pct"], "vol_ratio": vr,
                             "span_min": m["span_min"], "moved": moved, "reasons": reasons,
-                            "covering": covering})
+                            "covering": False})
     out.sort(key=lambda x: ({"STRONG": 0, "EARLY": 1, "LATE": 2, "TRAP RISK": 3}[x["stage"]], -x["score"]))
     return out
 
