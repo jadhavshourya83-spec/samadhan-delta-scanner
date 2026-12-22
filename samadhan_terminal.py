@@ -1354,11 +1354,14 @@ def chart_vote(sig):
     return None
 
 
-def consensus(votes, min_agree=2):
-    """votes = {'चार्ट': 'UP'|'DOWN'|None, ...}. Nirnay: kimaan 2 sahmat ani virodhi 0, kinva >=3 sahmat ani virodhi <=1.
+def consensus(votes, min_agree=2, trap_votes=None):
+    """votes = {'चार्ट': 'UP'|'DOWN'|None, ...}. trap_votes = {'CAS': True, ...} — TRAP RISK असलेली मते वगळली जातात.
+    Nirnay: kimaan 2 sahmat ani virodhi 0, kinva >=3 sahmat ani virodhi <=1.
     Hi bhavishyavani nahi; 'kiti engine ekmat' evdhech sangte."""
-    up = [k for k, v in votes.items() if v == "UP"]
-    dn = [k for k, v in votes.items() if v == "DOWN"]
+    trap_votes = trap_votes or {}
+    clean = {k: v for k, v in votes.items() if not trap_votes.get(k, False)}
+    up = [k for k, v in clean.items() if v == "UP"]
+    dn = [k for k, v in clean.items() if v == "DOWN"]
     for d, agree, opp in (("UP", up, dn), ("DOWN", dn, up)):
         if (len(agree) >= min_agree and not opp) or (len(agree) >= max(3, min_agree) and len(opp) <= 1):
             return d, agree, opp
