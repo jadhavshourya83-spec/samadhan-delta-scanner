@@ -908,6 +908,10 @@ def cas_spread(c, oc, step, lot_size, capital, risk_pct, cfg):
 def v40_plan(sig, oc, atr_u, cfg, lot_size, capital, risk_pct, step):
     """sig = st.session_state.v40_last_signal ({'type':'CE'|'PE','strike':..}). V40 swasta OTM (delta 0.1-0.3) options ghet asalyane
     delta-pattyachi mayada ruNdavli jate. Strike V40 ch, SL/T1/T2/lots tumchya jokhim niyamanusar."""
+    # 🔴 NEW: covering_risk असल्यास entry block करा
+    if sig.get("covering_risk", False):
+        return {"ok": False, "opt": {}, "plan": {},
+                "note": "COVERING TRAP: OI घट + प्रीमियम वाढ — विक्रेते बाहेर पडत आहेत, दिशा अविश्वसनीय. Entry टाळा."}
     from dataclasses import replace
     c2 = replace(cfg, min_delta=0.05, max_delta=0.80)
     d = "UP" if sig["type"] == "CE" else "DOWN"
