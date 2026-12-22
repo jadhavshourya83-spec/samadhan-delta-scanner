@@ -524,7 +524,7 @@ def evaluate_leg(side, strike, leg_data, delta):
         spread_pct = (leg_data["ask"] - leg_data["bid"]) / leg_data["ltp"] * 100.0
     m["spread_pct"] = spread_pct
 
-    trap_score, trap_lvl, trap_flags = trap_check(m["prem_pct"], m["vol_ratio"], spread_pct)
+        trap_score, trap_lvl, trap_flags = trap_check(m["prem_pct"], m["vol_ratio"], spread_pct, m["oi_pct"])
 
     candidate = None
     if valid and h["persist"] >= PERSIST_REQUIRED:
