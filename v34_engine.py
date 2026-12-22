@@ -108,12 +108,15 @@ try:
                     if call_oi_change > 200 and c_vol_ratio > 3.0 and c_premium_velocity > 5.0 and abs(call_delta_change) > 0.01 and trend_locked and market_bias == "CALL" and st.session_state.stage3_counter[c_opt_key] >= 2:
                         c_stage, c_stage_text, c_allocation, c_action = 4, "💎 Stage 4 - Sensex Breakout Confirmed", "100%", "Full Size Position (100%)."
 
+                    # 🔴 NEW: covering ओळख — OI घट + प्रीमियम वाढ = विक्रेता बाहेर पडत आहेत
+                    c_covering = (call_oi_change < 0 and call_premium_change > 0)
+                    c_covering_risk = c_covering and c_stage in (2, 3, 4)
+
                     c_mf_score = ((min(100, c_premium_velocity * 20) if c_premium_velocity > 0 else 0) * 0.40) + (min(100, c_vol_ratio * 25) * 0.30) + (min(100, abs(call_delta_change) * 10000) * 0.20) + (min(100, call_oi_change / 10) * 0.10)
                     c_final_rank = max(0, min(100, (c_mf_score * 0.60) + ((c_stage * 25) * 0.40) + (5 if abs(spot_v - strike_val) <= 50 else 0)))
 
                     if c_stage > 0 or c_final_rank >= 30:
-                        hero_list.append({"option": f"SENSEX {int(strike_val)} CE", "stage": c_stage_text, "allocation": c_allocation, "grade": "A+" if c_stage==4 else ("A" if c_stage==3 else ("B" if c_stage==2 else "C")), "rank_score": c_final_rank, "premium": call_ltp, "premium_change": call_premium_change, "premium_velocity": c_premium_velocity, "type": "CALL", "oi_change": call_oi_change, "vol_ratio": c_vol_ratio, "action_text": c_action})
-
+                        hero_list.append({"option": f"SENSEX {int(strike_val)} CE", "stage": c_stage_text, "allocation": c_allocation, "grade": "A+" if c_stage==4 else ("A" if c_stage==3 else ("B" if c_stage==2 else "C")), "rank_score": c_final_rank, "premium": call_ltp, "premium_change": call_premium_change, "premium_velocity": c_premium_velocity, "type": "CALL", "oi_change": call_oi_change, "vol_ratio": c_vol_ratio, "action_text": c_action, "covering": c_covering, "covering_risk": c_covering_risk})
                 if put_ltp >= 20:
                     put_oi_change = (((put_oi - put_prev_oi) / put_prev_oi) * 100 if put_prev_oi > 0 else 0)
                     p_opt_key = f"{int(strike_val)}_PE"
