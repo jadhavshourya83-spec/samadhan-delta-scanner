@@ -1583,8 +1583,13 @@ def v40_run():
     final_entry = None
     decision, reason = "NO ENTRY", "No valid operator candidate"
 
-    if strong:
-        if strong["trap_level"] == "HIGH":
+        if strong:
+        # 🔴 NEW: covering trap — OI falling + premium rising = writers exiting, direction unreliable
+        if strong.get("covering", False):
+            decision = "WAIT"
+            reason = (f"COVERING TRAP — OI {strong['oi_pct']:+.1f}% + premium {strong['prem_pct']:+.1f}%: "
+                      f"writers exiting, direction unreliable")
+        elif strong["trap_level"] == "HIGH":
             decision = "NO ENTRY"
             reason = "HIGH TRAP - " + "; ".join(strong["trap_flags"])
         elif strong["trap_level"] == "MEDIUM":
