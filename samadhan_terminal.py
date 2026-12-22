@@ -574,6 +574,7 @@ def flow_score(side, strike, spot, oi_pct, prem_pct, vol_ratio, iv_chg, prem_raw
     Kaccha ani spot-vagalun premium chya dishaa ulat asun spot-vagalun aakda chhota (<3%) asel tar saṅket aspasht -> score 0."""
     if prem_raw is not None and prem_raw * prem_pct < 0 and abs(prem_pct) < 3.0:
         return {"direction": "UP", "score": 0.0, "up": 0.0, "down": 0.0,
+                "covering": False, "trap_risk": False,
                 "reasons": [f"premium cha sanket aspasht: kaccha {prem_raw:+.1f}% pan spot vagalun {prem_pct:+.1f}% (spot ne halavla)"]}
     prem_floor = 1.0 if adj else 0.5
     up = down = 0.0
@@ -620,8 +621,15 @@ def flow_score(side, strike, spot, oi_pct, prem_pct, vol_ratio, iv_chg, prem_raw
     mult = 0.70 if dist > 3 else (0.85 if dist > 1.5 else (1.05 if dist <= 0.5 else 1.0))
     up, down = min(up * mult, 100), min(down * mult, 100)
     direction = "UP" if up >= down else "DOWN"
+    # नवीन: covering फ्लॅग आणि Trap risk
+    covering_flag = (oi_pct < 0 and prem_pct > 0)
+    trap_risk = False
+    if covering_flag:
+        expected = "UP" if side == "CE" else "DOWN"
+        trap_risk = (direction != expected)
     return {"direction": direction, "score": round(max(up, down), 1), "up": round(up, 1), "down": round(down, 1),
-            "reasons": r_up if direction == "UP" else r_dn}
+            "reasons": r_up if direction == "UP" else r_dn,
+            "covering": covering_flag, "trap_risk": trap_risk}
 
 
 def oi_suspect(h, window_min, max_pct, oi_pct):
