@@ -556,6 +556,7 @@ def evaluate_leg(side, strike, leg_data, delta):
             "imb_trend": m["imb_trend"],
             "maxpain_dir": 0,
             "pattern": pattern,
+            "covering": (m["oi_pct"] <= -UNWIND_OI_MIN and m["prem_pct"] > 0),
             "smc_agree": 0,
             "theta_burn_pct": 0.0,
             "htf_agree": 0,
