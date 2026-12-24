@@ -1563,6 +1563,55 @@ INDEX_MAP = {"NIFTY": dict(id=13, step=50, lot=65), "BANKNIFTY": dict(id=25, ste
              "कमोडिटी (MCX, हाताने भरा)": dict(id=0, step=1, lot=1, custom=True)}
 
 
+# ───────── LOG-ONLY: dar minitala option chain chi nond (nirnay badalat nahi) ─────────
+FLOWLOG_COLS = ["time", "sym", "expiry", "spot", "strike", "side", "ltp", "oi", "vol", "iv", "delta",
+                "score", "direction", "oi_pct", "prem_pct", "vol_ratio", "iv_chg"]
+_FLOWLOG_LAST = {}
+
+
+def flow_minute_log(path_dir, sym, expiry, oc, spot, cfg, step, now, now_ts, flows, every_sec=60):
+    """Dar ~60 sec la, spot chya jawal chya sagalya strikes cha snapshot daily CSV madhe lihito.
+    Fakt vachan + nond. Kontahi aakda/nirnay badalat nahi. Kahi chukle tari app chalu rahato."""
+    try:
+        if not oc or spot <= 0:
+            return
+        if now_ts - _FLOWLOG_LAST.get(sym, 0) < every_sec:
+            return
+        _FLOWLOG_LAST[sym] = now_ts
+        import csv
+        from pathlib import Path
+        sc = {(float(f["strike"]), f["side"]): f for f in (flows or [])}
+        fp = Path(path_dir) / f"flow_minute_{now.strftime('%Y-%m-%d')}.csv"
+        new = not fp.exists()
+        rows = []
+        for strike, node in strike_map(oc).items():
+            if abs(strike - spot) > cfg.flow_steps * step:
+                continue
+            for side in ("ce", "pe"):
+                o = (node or {}).get(side) or {}
+                ltp = _f(o.get("last_price"))
+                if ltp <= 0:
+                    continue
+                f = sc.get((float(strike), side)) or {}
+                dl = abs(_f((o.get("greeks") or {}).get("delta")))
+                rows.append([now.strftime("%H:%M:%S"), sym, expiry, round(spot, 2), strike, side.upper(), ltp,
+                             _f(o.get("oi")), _f(o.get("volume")), _f(o.get("implied_volatility")), round(dl, 4),
+                             f.get("score", ""), f.get("direction", ""),
+                             round(f["oi_pct"], 2) if "oi_pct" in f else "",
+                             round(f["prem_pct"], 2) if "prem_pct" in f else "",
+                             round(f["vol_ratio"], 2) if "vol_ratio" in f else "",
+                             round(f["iv_chg"], 2) if "iv_chg" in f else ""])
+        if not rows:
+            return
+        with open(fp, "a", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh)
+            if new:
+                w.writerow(FLOWLOG_COLS)
+            w.writerows(rows)
+    except Exception:
+        pass            # nond chukli tari app thambat nahi
+
+
 def eod_time(window_end):
     """Vyapar-bandi chya 20 minute nantar sagle open trade EXPIRED (index sathi 15:00 -> 15:20)."""
     h, m = map(int, window_end.split(":"))
@@ -1960,6 +2009,7 @@ def main():
             st.session_state["flow_day"] = today
         flow_ingest(st.session_state["flow_store"], sym, expiry, oc, spot, cfg, meta["step"], now_ts)
         flows = flow_rank(st.session_state["flow_store"], sym, expiry, oc, spot, cfg, meta["step"])
+        flow_minute_log(Path(__file__).parent, sym, expiry, oc, spot, cfg, meta["step"], now, now_ts, flows)   # LOG-ONLY
         flow_dir, flow_ok, flow_best = None, False, (flows[0] if flows else None)
         if flow_best:
             top_key = (flow_best["strike"], flow_best["side"], flow_best["direction"])
@@ -2223,6 +2273,14 @@ def main():
                 st.dataframe(_df[["वेळ", "sym", "engine", "dir", "strike", "side", "spot0", "exp_day", "status", "result", "fav", "adv"]].iloc[::-1],
                              hide_index=True, use_container_width=True)
                 st.download_button("⬇ CSV उतरवा", _df.drop(columns=["वेळ"]).to_csv(index=False).encode(), "signal_log.csv", "text/csv")
+
+        # LOG-ONLY: nond fayli utharnyasathi button (Streamlit Cloud var restart nantar fayli pusalya jatat)
+        try:
+            _fp = Path(__file__).parent / f"flow_minute_{now.strftime('%Y-%m-%d')}.csv"
+            if _fp.exists():
+                st.download_button(f"⬇ {_fp.name} ({_fp.stat().st_size // 1024} KB)", _fp.read_bytes(), _fp.name, "text/csv", key="dl_flow_minute")
+        except Exception:
+            pass
 
         st.subheader("📒 Journal (paper-trade): win rate")
         J = st.session_state["journal"]
