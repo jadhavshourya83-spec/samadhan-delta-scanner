@@ -1575,9 +1575,14 @@ def flow_minute_log(path_dir, sym, expiry, oc, spot, cfg, step, now, now_ts, flo
     try:
         if not oc or spot <= 0:
             return
-        if now_ts - _FLOWLOG_LAST.get(sym, 0) < every_sec:
+        try:                                   # Streamlit dar rerun la script punha chalto, mhanun time session_state madhe thevto
+            import streamlit as _st
+            _last = _st.session_state.setdefault("_flowlog_last", {})
+        except Exception:
+            _last = _FLOWLOG_LAST
+        if now_ts - _last.get(sym, 0) < every_sec:
             return
-        _FLOWLOG_LAST[sym] = now_ts
+        _last[sym] = now_ts
         import csv
         from pathlib import Path
         sc = {(float(f["strike"]), f["side"]): f for f in (flows or [])}
